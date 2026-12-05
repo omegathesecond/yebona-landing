@@ -11,6 +11,7 @@ import {
 import { API_BASE } from './lib/api'
 import SiteNav from './components/SiteNav'
 import Footer from './components/Footer'
+import { waitlistPhone, waitlistResponseError } from './lib/waitlist'
 
 // African countries for the picker
 const AFRICAN_COUNTRIES = [
@@ -700,7 +701,7 @@ export default function LandingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
-          phone: selectedCountry?.prefix ? `${selectedCountry.prefix}${phone.replace(/^0+/, '')}` : phone,
+          phone: waitlistPhone(selectedCountry.prefix, phone),
           interest: `${interest}${serviceInterest.length ? `:${serviceInterest.join(',')}` : ''}`,
           country: selectedCountry?.name || country,
           product: 'yebona',
@@ -711,11 +712,11 @@ export default function LandingPage() {
       
       const data = await response.json()
       
-      if (data.success || response.ok || response.status === 409) {
+      if (response.ok || response.status === 409) {
         // 2xx success OR a 409 "already on the waitlist" conflict — both count as on the list.
         setSubmitted(true)
       } else {
-        setSubmitError("We couldn't add you to the waitlist. Please try again.")
+        setSubmitError(waitlistResponseError(response.status, data))
       }
     } catch (err) {
       console.error('Waitlist error:', err)
@@ -1224,6 +1225,8 @@ export default function LandingPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
+                aria-label="Your name"
+                maxLength={100}
                 required
                 className="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-5 py-3.5 text-white placeholder-slate-500 outline-none focus:border-blue-500 transition-colors"
               />
@@ -1231,6 +1234,7 @@ export default function LandingPage() {
               <div className="flex gap-2">
                 <select
                   value={country}
+                  aria-label="Country"
                   onChange={(e) => setCountry(e.target.value)}
                   className="bg-slate-900/50 border border-slate-700 rounded-xl px-3 py-3.5 text-white outline-none focus:border-blue-500 transition-colors appearance-none cursor-pointer min-w-[130px]"
                 >
@@ -1248,7 +1252,8 @@ export default function LandingPage() {
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Phone"
+                    placeholder={selectedCountry.prefix ? "Phone number" : "+ country code and phone number"}
+                    aria-label="WhatsApp phone number"
                     required
                     className="w-full bg-slate-900/50 border border-slate-700 rounded-xl pl-14 pr-4 py-3.5 text-white placeholder-slate-500 outline-none focus:border-blue-500 transition-colors"
                   />
